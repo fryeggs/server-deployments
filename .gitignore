@@ -1,0 +1,10 @@
+.env
+*.log
+data/
+models/
+*.gguf
+*.db
+*.sqlite*
+*.pem
+*.key
+.DS_Store

@@ -1,0 +1,19 @@
+services:
+  qdrant:
+    container_name: qdrant
+    image: qdrant/qdrant
+    labels:
+      createdBy: Apps
+    networks:
+    - 1panel-network
+    ports:
+    - 0.0.0.0:6333:6333
+    restart: unless-stopped
+    tty: true
+    volumes:
+    - ${DATA_ROOT}/qdrant/data:/qdrant/storage
+    environment:
+    - QDRANT__STORAGE__STORAGE_PATH=${QDRANT_STORAGE_STORAGE_PATH}
+networks:
+  1panel-network:
+    external: true

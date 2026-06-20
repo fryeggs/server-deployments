@@ -1,0 +1,17 @@
+services:
+  litellm:
+    container_name: ${CONTAINER_NAME:-litellm}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      network: host
+    network_mode: host
+    restart: unless-stopped
+    tty: true
+    volumes:
+    - ${DATA_ROOT}/litellm/config.yaml:/app/config.yaml:ro
+    environment:
+    - OPENAI_API_KEY=${OPENAI_API_KEY}
+    - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+    labels:
+      createdBy: Apps

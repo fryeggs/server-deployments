@@ -1,0 +1,22 @@
+services:
+  llamacpp:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: llamacpp
+    restart: unless-stopped
+    ports:
+    - 8081:8081
+    volumes:
+    - ${DATA_ROOT}/llamacpp/models:/models
+    command: '--models-dir /models --models-max 2 --models-preset /models/models-presets.ini
+      -ngl 999 --n-cpu-moe 999 -c 262144 -n 32768 --jinja --flash-attn on --host 0.0.0.0
+      --port 8081 --api-key ${LLAMACPP_API_KEY}
+
+      '
+    deploy:
+      resources:
+        reservations:
+          devices:
+          - driver: nvidia
+            count: all
+            capabilities:
+            - gpu

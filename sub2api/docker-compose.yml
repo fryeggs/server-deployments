@@ -1,0 +1,103 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: sub2api-postgres
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+    - ${DATA_ROOT}/sub2api/postgres:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGDATA: ${PGDATA}
+      TZ: ${TZ}
+    command:
+    - postgres
+    - -c
+    - listen_addresses=127.0.0.1
+    - -c
+    - port=15432
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -h 127.0.0.1 -p 15432 -U sub2api -d sub2api
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  redis:
+    image: redis:8-alpine
+    container_name: sub2api-redis
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+    - ${DATA_ROOT}/sub2api/redis:/data
+    - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+    command:
+    - redis-server
+    - /usr/local/etc/redis/redis.conf
+    - --requirepass
+    - ${REDIS_PASSWORD}
+    environment:
+      TZ: ${TZ}
+      REDISCLI_AUTH: ${REDISCLI_AUTH}
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - redis-cli -h 127.0.0.1 -p 16379 ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+  sub2api:
+    image: weishaw/sub2api:latest
+    container_name: sub2api
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+    - ${DATA_ROOT}/sub2api/app:/app/data
+    environment:
+      AUTO_SETUP: ${AUTO_SETUP}
+      SERVER_HOST: ${SERVER_HOST}
+      SERVER_PORT: ${SERVER_PORT}
+      SERVER_MODE: ${SERVER_MODE}
+      RUN_MODE: ${RUN_MODE}
+      DATABASE_HOST: ${DATABASE_HOST}
+      DATABASE_PORT: ${DATABASE_PORT}
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      DATABASE_DBNAME: ${DATABASE_DBNAME}
+      DATABASE_SSLMODE: ${DATABASE_SSLMODE}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DB: ${REDIS_DB}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRE_HOUR: ${JWT_EXPIRE_HOUR}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
+      TZ: ${TZ}
+      SECURITY_URL_ALLOWLIST_ENABLED: ${SECURITY_URL_ALLOWLIST_ENABLED}
+      SECURITY_URL_ALLOWLIST_ALLOW_INSECURE_HTTP: ${SECURITY_URL_ALLOWLIST_ALLOW_INSECURE_HTTP}
+      SECURITY_URL_ALLOWLIST_ALLOW_PRIVATE_HOSTS: ${SECURITY_URL_ALLOWLIST_ALLOW_PRIVATE_HOSTS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - -q
+      - -T
+      - '5'
+      - -O
+      - /dev/null
+      - http://127.0.0.1:18088/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
